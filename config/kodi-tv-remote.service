@@ -1,0 +1,13 @@
+[Unit]
+Description=Phone remote for the Kodi TV box (port 8090)
+
+[Service]
+ExecStart=%h/.local/bin/tv-web
+Environment=DISPLAY=:0
+Restart=always
+RestartSec=3
+# Restarting the remote must not close the Firefox it opened.
+KillMode=process
+
+[Install]
+WantedBy=default.target

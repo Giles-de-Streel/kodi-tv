@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Phone remote: a web page on port 8090, for the local network only.
+Any device on the local network can use it, unless pairing codes are turned on.
+  tv-web                      run the server (kodi-tv-remote.service does this)
+  tv-web --require-code on    new phones need a one-time code shown on the TV (off = default)
+  tv-web --code               print a pairing code here instead of on the TV
+  tv-web --forget             unpair every phone"""
+import ctypes, hashlib, ipaddress, json, os, re, secrets, socket, subprocess, sys, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HOME = os.path.expanduser("~")
+BIN = HOME + "/.local/bin/"
+CONF = HOME + "/.config/kodi-tv/"
+PAGE = HOME + "/.local/share/kodi-tv/remote.html"
+PORT = int(os.environ.get("TV_WEB_PORT", 8090))
+FIREFOX = r"^(/snap/firefox/[0-9]+)?/usr/lib/firefox(-esr)?/firefox"
+os.environ.setdefault("DISPLAY", ":0")
+lock = threading.RLock()
+
+
+# ---- small private files: paired phones (hashes only) and the current code
+def load(name, default):
+    try:
+        with open(CONF + name) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+def save(name, data):
+    os.makedirs(CONF, mode=0o700, exist_ok=True)
+    fd = os.open(CONF + name + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(data, f)
+    os.replace(CONF + name + ".new", CONF + name)
+
+def new_code():
+    code = f"{secrets.randbelow(10**6):06d}"
+    save("code.json", {"code": code, "made": time.time(), "tries": 0})
+    return code
+
+def digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+# ---- mouse and keys, sent straight to the X server so the pointer keeps up
+class Screen:
+    KEYS = {"up": "Up", "down": "Down", "left": "Left", "right": "Right", "ok": "Return",
+            "backspace": "BackSpace", "alt": "Alt_L", "f": "f", "x": "x", "c": "c"}
+
+    def __init__(self):
+        self.x = ctypes.CDLL("libX11.so.6")
+        self.t = ctypes.CDLL("libXtst.so.6")
+        self.x.XOpenDisplay.restype = ctypes.c_void_p
+        self.x.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        self.x.XFlush.argtypes = [ctypes.c_void_p]
+        self.x.XStringToKeysym.restype = ctypes.c_ulong
+        self.x.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        self.x.XKeysymToKeycode.restype = ctypes.c_ubyte
+        self.t.XTestFakeRelativeMotionEvent.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_ulong]
+        for f in (self.t.XTestFakeButtonEvent, self.t.XTestFakeKeyEvent):
+            f.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
+        self.d = self.x.XOpenDisplay(None)
+        if not self.d:
+            raise RuntimeError("the TV screen is not ready yet")
+
+    def move(self, dx, dy):
+        self.t.XTestFakeRelativeMotionEvent(self.d, dx, dy, 0)
+        self.x.XFlush(self.d)
+
+    def click(self, button, times=1):
+        for _ in range(times):
+            self.t.XTestFakeButtonEvent(self.d, button, 1, 0)
+            self.t.XTestFakeButtonEvent(self.d, button, 0, 0)
+        self.x.XFlush(self.d)
+
+    def key(self, *names):
+        codes = [self.x.XKeysymToKeycode(self.d, self.x.XStringToKeysym(self.KEYS[n].encode())) for n in names]
+        for c in codes:
+            self.t.XTestFakeKeyEvent(self.d, c, 1, 0)
+        for c in reversed(codes):
+            self.t.XTestFakeKeyEvent(self.d, c, 0, 0)
+        self.x.XFlush(self.d)
+
+_screen = None
+def screen():
+    global _screen
+    if _screen is None:
+        _screen = Screen()
+    return _screen
+
+
+# ---- what the buttons do
+def in_firefox():
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", FIREFOX], stdout=subprocess.DEVNULL).returncode == 0
+
+def background(*cmd):
+    threading.Thread(target=subprocess.run, args=(list(cmd),), daemon=True,
+                     kwargs={"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL,
+                             "stderr": subprocess.DEVNULL, "start_new_session": True}).start()
+
+def services():
+    out = []
+    try:
+        lines = open(HOME + "/tv-services.txt", encoding="utf-8-sig").read().splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "|" not in line:
+            continue
+        name, url = (p.strip() for p in line.split("|", 1))
+        if re.fullmatch(r"plugin\.[A-Za-z0-9._-]+", url):
+            if os.path.isdir(HOME + "/.kodi/addons/" + url):
+                out.append((name, url, True))
+        elif url.startswith(("https://", "http://")):
+            out.append((name, url, False))
+    return out
+
+def volume():
+    r = subprocess.run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], capture_output=True, text=True).stdout
+    m = re.search(r"(\d+)%", r)
+    return int(m.group(1)) if m else None
+
+def state():
+    return {"firefox": in_firefox(), "volume": volume(),
+            "services": [{"name": n, "addon": a} for n, _, a in services()]}
+
+def number(v, limit):
+    return max(-limit, min(limit, int(v)))
+
+def act(q):
+    do = q.get("do")
+    if do == "move":
+        with lock:
+            screen().move(number(q["x"], 1500), number(q["y"], 1500))
+    elif do == "scroll":          # x, y in wheel clicks; positive = right, down
+        x, y = number(q.get("x", 0), 20), number(q.get("y", 0), 20)
+        with lock:
+            if y: screen().click(5 if y > 0 else 4, abs(y))
+            if x: screen().click(7 if x > 0 else 6, abs(x))
+    elif do == "click":
+        with lock:
+            screen().click(1)
+    elif do == "key":
+        k = q.get("key")
+        if k in ("up", "down", "left", "right", "ok", "backspace"):
+            keys = (k,)
+        elif k == "back":
+            keys = ("alt", "left") if in_firefox() else ("backspace",)
+        elif k == "fullscreen" and in_firefox():
+            keys = ("f",)
+        elif k in ("stop", "menu") and not in_firefox():
+            keys = ("x",) if k == "stop" else ("c",)
+        else:
+            return None
+        with lock:
+            screen().key(*keys)
+    elif do == "type":
+        text = "".join(c for c in str(q.get("text", ""))[:300] if c.isprintable())
+        if text:
+            subprocess.run(["xdotool", "type", "--delay", "25", "--", text], timeout=30)
+    elif do == "pause":
+        background(BIN + "tv-remote", "pause")
+    elif do in ("up", "down"):
+        subprocess.run([BIN + "tv-remote", do], timeout=5)
+        return {"volume": volume()}
+    elif do == "home":
+        background("sh", "-c", '"$0/tv-home"; "$0/kodi-do" "ActivateWindow(home)"', BIN.rstrip("/"))
+    elif do == "open":
+        for name, url, addon in services():
+            if name == q.get("name"):
+                background(*([BIN + "tv-remote", "addon", url] if addon else [BIN + "tv-open", url]))
+    else:
+        return None
+    return {}
+
+def show_code(code):
+    if in_firefox():
+        background("notify-send", "-t", "60000", "Code: " + code, "Type it on your phone")
+    else:
+        background(BIN + "kodi-do", f"Notification(Code: {code},Type it on your phone,60000)")
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
+    timeout = 60
+
+    def log_message(self, *a):
+        pass
+
+    def reply(self, status, body, kind="application/json"):
+        if not isinstance(body, bytes):
+            body = json.dumps(body).encode()
+        self.send_response(status)
+        for k, v in (("Content-Type", kind), ("Content-Length", len(body)), ("Cache-Control", "no-store"),
+                     ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"),
+                     ("Referrer-Policy", "no-referrer")):
+            self.send_header(k, str(v))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def local(self):
+        if ipaddress.ip_address(self.client_address[0]).is_private and self.own_name():
+            return True
+        self.close_connection = True
+        self.reply(403, {"error": "local network only"})
+        return False
+
+    def own_name(self):
+        """Only answer to this machine's own names, so an outside website can't pose as the remote."""
+        host = self.headers.get("Host", "").rsplit(":", 1)[0].lower()
+        try:
+            return ipaddress.ip_address(host).is_private
+        except ValueError:
+            return host.endswith(".local") or host in ("localhost", socket.gethostname().lower())
+
+    def do_GET(self):
+        if not self.local():
+            return
+        if self.path.split("?")[0] != "/":
+            return self.reply(404, {"error": "not found"})
+        with open(PAGE, "rb") as f:
+            self.reply(200, f.read(), "text/html; charset=utf-8")
+
+    def do_POST(self):
+        if not self.local():
+            return
+        # Browsers won't let another website send this type here, so other pages can't press buttons.
+        if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+            self.close_connection = True
+            return self.reply(415, {"error": "bad request"})
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 <= size <= 4096:
+                raise ValueError
+            q = json.loads(self.rfile.read(size) or b"{}")
+            if not isinstance(q, dict):
+                raise ValueError
+        except ValueError:
+            self.close_connection = True
+            return self.reply(400, {"error": "bad request"})
+        if self.path == "/api/code":
+            with lock:
+                if time.time() - load("code.json", {}).get("made", 0) < 20:
+                    return self.reply(429, {"error": "A code was just made. Wait a few seconds and try again."})
+                show_code(new_code())
+            return self.reply(200, {})
+        if self.path == "/api/pair":
+            return self.pair(str(q.get("code", "")))
+        if load("settings.json", {}).get("require_code") and digest(self.headers.get("X-Token", "")) not in load("phones.json", []):
+            return self.reply(401, {"error": "not paired"})
+        try:
+            r = state() if self.path == "/api/state" else act(q) if self.path == "/api/do" else None
+        except (KeyError, TypeError, ValueError):
+            r = None
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            return self.reply(503, {"error": str(e)})
+        self.reply(400 if r is None else 200, {"error": "unknown button"} if r is None else r)
+
+    def pair(self, code):
+        with lock:
+            c = load("code.json", {})
+            if not c.get("code") or time.time() - c["made"] > 180 or c["tries"] >= 5:
+                return self.reply(403, {"error": "That code has expired. Get a new one."})
+            if not secrets.compare_digest(c["code"].encode(), code.strip().encode()):
+                c["tries"] += 1
+                save("code.json", c)
+                return self.reply(403, {"error": "Wrong code."})
+            save("code.json", {})
+            token = secrets.token_urlsafe(32)
+            save("phones.json", (load("phones.json", []) + [digest(token)])[-20:])
+        self.reply(200, {"token": token})
+
+
+if __name__ == "__main__":
+    if "--code" in sys.argv:
+        print(new_code())
+    elif "--require-code" in sys.argv:
+        on = sys.argv[-1] == "on"
+        save("settings.json", {**load("settings.json", {}), "require_code": on})
+        print("Pairing codes are", "on" if on else "off")
+    elif "--forget" in sys.argv:
+        save("phones.json", [])
+        print("All phones unpaired")
+    else:
+        ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -19,15 +19,19 @@ A=(apt-get -o DPkg::Lock::Timeout=900)
 export DEBIAN_FRONTEND=noninteractive
 "${A[@]}" update
 "${A[@]}" install -y kodi kodi-inputstream-adaptive kdeconnect xdotool avahi-daemon python3-pil \
-  xfconf x11-xserver-utils pulseaudio-utils
+  libnotify-bin libxtst6 xfconf x11-xserver-utils pulseaudio-utils
 if ! command -v firefox >/dev/null && ! command -v firefox-esr >/dev/null; then
   "${A[@]}" install -y firefox || "${A[@]}" install -y firefox-esr
 fi
 
 echo "== Launcher and Firefox settings"
 rm -f /usr/local/bin/tv-{menu,home,open,session}   # first version put them here
-as_user -d "$H/.local" "$H/.local/bin" "$H/.config" "$H/.config/autostart" "$H/.cache"
+as_user -d "$H/.local" "$H/.local/bin" "$H/.config" "$H/.config/autostart" "$H/.cache" \
+  "$H/.local/share" "$H/.local/share/kodi-tv" "$H/.config/systemd" "$H/.config/systemd/user" "$H/.config/systemd/user/default.target.wants"
 as_user -m 755 bin/* "$H/.local/bin/"
+as_user -m 644 web/remote.html "$H/.local/share/kodi-tv/"
+as_user -m 644 config/kodi-tv-remote.service "$H/.config/systemd/user/"
+ln -sfn ../kodi-tv-remote.service "$H/.config/systemd/user/default.target.wants/kodi-tv-remote.service"
 install -D -m 644 config/policies.json /etc/firefox/policies/policies.json
 if [ -d /usr/lib/firefox-esr ]; then install -D -m 644 config/policies.json /etc/firefox-esr/policies/policies.json; fi
 [ -e "$H/tv-services.txt" ] || as_user -m 644 config/services.txt "$H/tv-services.txt"
@@ -65,7 +69,8 @@ else
 fi
 
 if command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then
-  echo "== Firewall: allow the phone remote (KDE Connect)"
+  echo "== Firewall: allow the phone remote and KDE Connect"
+  ufw allow 8090/tcp
   ufw allow 1714:1764/tcp; ufw allow 1714:1764/udp
 fi
 
@@ -75,3 +80,4 @@ if grep -q '^127\.0\.1\.1' /etc/hosts; then sed -i "s/^127\.0\.1\.1.*/127.0.1.1\
 else printf '127.0.1.1\t%s\n' "$NAME" >> /etc/hosts; fi
 systemctl restart avahi-daemon
 echo; echo "SETUP DONE. Restart with: sudo reboot"
+echo "Then open the phone remote at http://$NAME.local:8090"

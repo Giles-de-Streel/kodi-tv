@@ -15,7 +15,7 @@ Turns a spare Linux laptop or mini-PC into a TV box. Kodi is the menu, each stre
    ```
 
    The machine is named `kodi`. For a second one, give it its own name: `sudo kodi-tv/setup.sh kodi-bedroom`.
-3. **Phone remote:** install KDE Connect on the phone, on the same Wi-Fi, and pair it with the machine. To pair from the machine instead, run `kdeconnect-cli -l`, then `kdeconnect-cli --pair -d <id>`, and accept on the phone. The buttons appear under **Run command** a few seconds after pairing.
+3. **Phone remote:** on a phone on the same Wi-Fi, open `http://kodi.local:8090` (use your machine's name). Then use the browser's **Add to Home screen**. If the name doesn't open, use the machine's IP address.
 4. **Kodi add-ons (optional):** in Kodi, Add-ons > Install from repository > Video add-ons > **Internet Archive** and **YouTube**. Restart the machine and their tiles appear.
 5. Sign in to each streaming service once.
 
@@ -25,11 +25,17 @@ The setup logs in without a password at start-up and turns off sleep and screen 
 
 ## Using it
 
-| To | Do this |
+| Remote tab | What it's for |
 |---|---|
-| Go back to Kodi | **F12**, or **Back to Kodi** on the phone |
-| Pause, volume, open a service | Phone: KDE Connect > Run command (there is a home-screen widget too) |
-| Move the pointer, scroll, type | Phone: KDE Connect > Remote input (two fingers to scroll) |
+| **Watch** | Open a service with one tap |
+| **Touchpad** | Slide to move the pointer, tap to click, two fingers to scroll in any direction, and a box to type searches |
+| **Arrows** | Arrows and OK, for the Kodi menus |
+
+**Back to Kodi**, **Go back**, volume and play/pause are on every tab. On the machine's own keyboard, **F12** goes back to Kodi.
+
+Anyone on the same network can use the remote, guests included. To make each new phone enter a one-time code from the TV first, run `~/.local/bin/tv-web --require-code on` on the machine (`off` to undo, `--forget` to unpair every phone). It uses plain HTTP, so don't type passwords through it on a Wi-Fi network you don't trust.
+
+**KDE Connect** (optional) works as a second remote: pair the phone with the machine and the same buttons appear under **Run command**.
 
 ## Change the services
 
@@ -45,7 +51,7 @@ Add the machine's name after `setup.sh` if it isn't `kodi`.
 
 ## Built with
 
-All open source: [Kodi](https://kodi.tv), [Firefox](https://www.mozilla.org/firefox/), [uBlock Origin](https://github.com/gorhill/uBlock), [KDE Connect](https://kdeconnect.kde.org) and Linux Mint. The scripts here are MIT licensed.
+All open source: [Kodi](https://kodi.tv), [Firefox](https://www.mozilla.org/firefox/), [uBlock Origin](https://github.com/gorhill/uBlock), [KDE Connect](https://kdeconnect.kde.org), Python and Linux Mint. The scripts here are MIT licensed.
 
 One exception: paid services such as Netflix and HBO Max need Widevine, Google's closed-source copy-protection module. Firefox downloads it by itself. Without it those services won't play; YouTube, PBS and the Internet Archive don't generally need it.
 
@@ -58,7 +64,8 @@ One exception: paid services such as Netflix and HBO Max need Widevine, Google's
 | `bin/tv-menu` | Builds the Kodi tiles from the services list |
 | `bin/tv-launch.py`, `bin/tv-open` | Open a service in full-screen Firefox |
 | `bin/tv-home` | Close Firefox, back to Kodi |
-| `bin/tv-phone`, `bin/tv-remote` | Build the phone buttons, and do what they say |
+| `bin/tv-phone`, `bin/tv-remote` | Build the KDE Connect buttons, and do what they say |
+| `bin/tv-web`, `web/remote.html`, `config/kodi-tv-remote.service` | The phone remote and its small web server (port 8090) |
 | `bin/kodi-do` | Send a command to the running Kodi |
 | `config/policies.json` | Firefox: uBlock Origin, DRM, autoplay |
 

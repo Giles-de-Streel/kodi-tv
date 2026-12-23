@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14181d"><title>TV remote</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a7f92'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#14181d;--panel:#20262d;--key:#2c343d;--press:#3d4954;--line:#3a444f;--text:#eef1f4;--soft:#a9b4bf;--accent:#2a7f92}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--text);font:500 17px/1.3 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit;border:0;border-radius:14px}
+button{background:var(--key);min-height:56px;padding:8px;touch-action:manipulation;cursor:pointer}
+button:active,button.on{background:var(--press)}
+button:focus-visible,input:focus-visible{outline:3px solid #7cc4d4;outline-offset:2px}
+svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+main{height:100dvh;max-width:560px;margin:auto;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+#home{background:var(--accent)}
+#tabs button{min-height:46px;background:none;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}
+#tabs button[aria-selected=true]{color:var(--text);border-color:#7cc4d4}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+#watch{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(72px,auto);align-content:start;overflow-y:auto;touch-action:pan-y}
+#pad{flex:1;min-height:120px;background:var(--panel);border:1px solid var(--line);border-radius:18px;touch-action:none;display:grid;place-items:center;text-align:center;color:var(--soft);padding:16px;font-size:15px}
+#type input{flex:3;min-height:52px;background:var(--panel);border:1px solid var(--line);padding:0 14px;user-select:text;-webkit-user-select:text}
+#type button{min-height:52px}
+#dpad{flex:1;min-height:0;display:grid;grid-template:repeat(3,minmax(56px,120px))/repeat(3,minmax(56px,120px));gap:10px;place-content:center}
+#dpad button{width:100%;height:100%}#dpad .ok{background:var(--accent);font-size:22px}
+#note{min-height:1.3em;text-align:center;color:#ffc98a;font-size:15px}
+#pair{margin:auto;width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;text-align:center}
+#pair h1{margin:0;font-size:26px}#pair p{margin:0;color:var(--soft)}
+#pair input{min-height:64px;background:var(--panel);border:1px solid var(--line);text-align:center;font-size:30px;letter-spacing:.25em;width:100%}
+#pair .go{background:var(--accent)}
+</style></head><body>
+<main id="pairing" hidden><form id="pair">
+ <h1>Pair this phone</h1><p>A 6-digit code will show on the TV for a minute.</p>
+ <button type="button" id="getcode">Show code on TV</button>
+ <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Code from the TV">
+ <button class="go">Pair</button><p id="pairnote" role="status"></p></form></main>
+<main id="remote" hidden>
+ <div class="row"><button id="home" data-do="home">Back to Kodi</button><button data-key="back">Go back</button></div>
+ <div class="row" id="tabs" role="tablist">
+  <button role="tab" data-tab="watch">Watch</button><button role="tab" data-tab="touch">Touchpad</button><button role="tab" data-tab="arrows">Arrows</button></div>
+ <section class="view" id="watch"></section>
+ <section class="view" id="touch">
+  <div id="pad">Slide to move, tap to click.<br>Two fingers to scroll any direction.</div>
+  <form class="row" id="type"><input id="text" placeholder="Type on the TV" autocomplete="off" autocapitalize="off" enterkeyhint="send" aria-label="Text to type on the TV">
+   <button type="button" data-key="backspace" data-repeat aria-label="Delete a letter"><svg viewBox="0 0 24 24"><path d="M9 5h12v14H9l-7-7zM12 9l5 6M17 9l-5 6"/></svg></button>
+   <button>Enter</button></form>
+ </section>
+ <section class="view" id="arrows"><div id="dpad">
+  <i></i><button data-key="up" data-repeat aria-label="Up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><i></i>
+  <button data-key="left" data-repeat aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ok" data-key="ok">OK</button><button data-key="right" data-repeat aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <i></i><button data-key="down" data-repeat aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button><i></i></div>
+  <div class="row kodi"><button data-key="stop">Stop video</button><button data-key="menu">Options</button></div>
+ </section>
+ <div id="note" role="status"></div>
+ <div class="row">
+  <button data-do="down" data-repeat aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h5"/></svg></button>
+  <button data-do="pause" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM16 5v14M21 5v14"/></svg></button>
+  <button data-key="fullscreen" class="web" aria-label="Full screen video"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  <button data-do="up" data-repeat aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h5M19.5 9.5v5"/></svg></button></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+let token=localStorage.getItem("tv-token")||"",noteTimer,shown="";
+async function post(path,body={}){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Token":token},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){pairing(true)}
+  if(!r.ok)throw new Error(j.error||"Something went wrong");
+  return j;
+}
+function note(t,ms=2500){$("#note").textContent=t;clearTimeout(noteTimer);if(ms)noteTimer=setTimeout(()=>$("#note").textContent="",ms)}
+const problem=e=>note(e instanceof TypeError?"Can't reach the TV. Is it on, and is this phone on the same Wi-Fi?":e.message,5000);
+async function send(body){try{const j=await post("/api/do",body);if("volume"in j&&j.volume!=null)note("Volume "+j.volume+"%")}catch(e){problem(e)}}
+function pairing(on){$("#pairing").hidden=!on;$("#remote").hidden=on}
+function tab(name){for(const b of $$("[data-tab]"))b.setAttribute("aria-selected",b.dataset.tab===name);
+  for(const v of $$(".view"))v.hidden=v.id!==name;localStorage.setItem("tv-tab",name)}
+async function refresh(){
+  if(document.hidden)return;
+  try{const s=await post("/api/state");pairing(false);
+    for(const e of $$(".web"))e.hidden=!s.firefox;for(const e of $$(".kodi"))e.hidden=s.firefox;
+    const key=JSON.stringify(s.services);
+    if(key!==shown){shown=key;$("#watch").replaceChildren(...s.services.map(v=>{const b=document.createElement("button");b.textContent=v.name;
+      b.onclick=()=>{send({do:"open",name:v.name});note("Opening "+v.name+"…",4000);tab(v.addon?"arrows":"touch");setTimeout(refresh,3000)};return b}))}
+  }catch(e){if($("#pairing").hidden){$("#remote").hidden=false;problem(e)}}
+}
+// Buttons: act on press; volume, arrows and delete repeat while held.
+for(const b of $$("[data-do],[data-key]")){
+  let t;const go=()=>send(b.dataset.do?{do:b.dataset.do}:{do:"key",key:b.dataset.key});
+  const stop=()=>{clearTimeout(t);clearInterval(t)};
+  if("repeat"in b.dataset){
+    b.addEventListener("pointerdown",()=>{go();stop();t=setTimeout(()=>{t=setInterval(go,160)},450)});
+    for(const e of["pointerup","pointercancel","pointerleave"])b.addEventListener(e,stop);
+    b.addEventListener("click",e=>{if(e.detail===0)go()});
+  }else b.addEventListener("click",()=>{go();if(b.id==="home"){tab("watch");setTimeout(refresh,2500)}});
+  b.addEventListener("contextmenu",e=>e.preventDefault());
+}
+for(const b of $$("[data-tab]"))b.onclick=()=>tab(b.dataset.tab);
+// Touchpad: movements are added up and sent one request at a time, so it never lags behind.
+const pad=$("#pad"),fingers=new Map();let mx=0,my=0,sx=0,sy=0,busy=false,start=0,travel=0,most=0;
+async function flush(){
+  if(busy)return;busy=true;
+  try{for(;;){
+    const x=Math.trunc(mx),y=Math.trunc(my),h=Math.trunc(sx/28),v=Math.trunc(sy/28);
+    if(x||y){mx-=x;my-=y;await post("/api/do",{do:"move",x,y})}
+    else if(h||v){sx-=h*28;sy-=v*28;await post("/api/do",{do:"scroll",x:h,y:v})}
+    else break;
+  }}catch(e){mx=my=sx=sy=0;problem(e)}finally{busy=false}
+}
+pad.addEventListener("pointerdown",e=>{pad.setPointerCapture(e.pointerId);
+  if(!fingers.size){start=e.timeStamp;travel=0;most=0;sx=sy=0}
+  fingers.set(e.pointerId,[e.clientX,e.clientY]);most=Math.max(most,fingers.size)});
+pad.addEventListener("pointermove",e=>{const p=fingers.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p[0],dy=e.clientY-p[1];fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  const d=Math.hypot(dx,dy);travel+=d;
+  if(most>1){sx-=dx/fingers.size;sy-=dy/fingers.size}
+  else if(travel>6){const g=1.6+Math.min(d/6,2.6);mx+=dx*g;my+=dy*g}
+  flush()});
+for(const n of["pointerup","pointercancel"])pad.addEventListener(n,e=>{
+  if(!fingers.delete(e.pointerId)||fingers.size)return;
+  if(n==="pointerup"&&most===1&&travel<=6&&e.timeStamp-start<350)send({do:"click"})});
+$("#type").onsubmit=async e=>{e.preventDefault();const t=$("#text").value;$("#text").value="";
+  try{if(t)await post("/api/do",{do:"type",text:t});await post("/api/do",{do:"key",key:"ok"})}catch(x){problem(x)}};
+$("#getcode").onclick=async()=>{try{await post("/api/code");$("#pairnote").textContent="Look at the TV.";$("#code").focus()}catch(e){$("#pairnote").textContent=e.message}};
+$("#pair").onsubmit=async e=>{e.preventDefault();
+  try{token=(await post("/api/pair",{code:$("#code").value})).token;localStorage.setItem("tv-token",token);$("#code").value="";$("#pairnote").textContent="";pairing(false);tab("watch");refresh()}
+  catch(x){$("#pairnote").textContent=x.message}};
+tab(localStorage.getItem("tv-tab")||"watch");
+$("#remote").hidden=false;refresh();
+setInterval(refresh,5000);document.addEventListener("visibilitychange",refresh);
+</script></body></html>
