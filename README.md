@@ -15,7 +15,6 @@ Turns a spare Linux laptop or mini-PC into a TV box. Kodi is the menu, each stre
    ```
 
    The machine is named `kodi`. For a second one, give it its own name: `sudo kodi-tv/setup.sh kodi-bedroom`.
-   While this repo is private, `git clone` asks for a GitHub sign-in (a token, not the password). Copying the folder over on a USB stick works too.
 3. **Phone remote:** install KDE Connect on the phone, on the same Wi-Fi, and pair it with the machine. To pair from the machine instead, run `kdeconnect-cli -l`, then `kdeconnect-cli --pair -d <id>`, and accept on the phone. The buttons appear under **Run command** a few seconds after pairing.
 4. **Kodi add-ons (optional):** in Kodi, Add-ons > Install from repository > Video add-ons > **Internet Archive** and **YouTube**. Restart the machine and their tiles appear.
 5. Sign in to each streaming service once.
@@ -43,6 +42,12 @@ cd ~/kodi-tv && git pull && sudo ./setup.sh
 ```
 
 Add the machine's name after `setup.sh` if it isn't `kodi`.
+
+## Built with
+
+All open source: [Kodi](https://kodi.tv), [Firefox](https://www.mozilla.org/firefox/), [uBlock Origin](https://github.com/gorhill/uBlock), [KDE Connect](https://kdeconnect.kde.org) and Linux Mint. The scripts here are MIT licensed.
+
+One exception: paid services such as Netflix and HBO Max need Widevine, Google's closed-source copy-protection module. Firefox downloads it by itself. Without it those services won't play; YouTube, PBS and the Internet Archive don't generally need it.
 
 ## What's in here
 
