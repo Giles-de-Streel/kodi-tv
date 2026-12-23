@@ -27,7 +27,7 @@ The setup logs in without a password at start-up and turns off sleep and screen 
 
 Everything on the phone remote is on one screen:
 
-- **Touchpad** (top half): slide to move the pointer, tap to click, two fingers to scroll in any direction.
+- **Touchpad** (top half): slide to move the pointer, tap to click, two fingers to scroll in any direction. The thick bar on its right scrolls too: drag it, or tap or hold its arrows.
 - **Services:** one tap opens one.
 - **Buttons:** back to Kodi, back, arrows and OK, play/pause, full screen (or stop, in Kodi), volume.
 - **Speak:** tap the microphone on the phone's keyboard and talk. It understands "open" plus a service name, "pause", "volume up", "go back", "scroll down", "full screen" and "home". Anything else is typed on the TV, followed by Enter. The phone's keyboard does the speech recognition, so its privacy settings apply.
