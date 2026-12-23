@@ -1,0 +1,62 @@
+# kodi-tv
+
+Turns a spare Linux laptop or mini-PC into a TV box. Kodi is the menu, each streaming service opens full screen in Firefox with uBlock Origin, and a phone is the remote.
+
+## Set up a new machine
+
+1. Install **Linux Mint Xfce** and connect it to the internet and the TV (HDMI).
+2. In a terminal:
+
+   ```bash
+   sudo apt install -y git
+   git clone https://github.com/Giles-de-Streel/kodi-tv.git
+   sudo kodi-tv/setup.sh
+   sudo reboot
+   ```
+
+   The machine is named `kodi`. For a second one, give it its own name: `sudo kodi-tv/setup.sh kodi-bedroom`.
+   While this repo is private, `git clone` asks for a GitHub sign-in (a token, not the password). Copying the folder over on a USB stick works too.
+3. **Phone remote:** install KDE Connect on the phone, on the same Wi-Fi, and pair it with the machine. To pair from the machine instead, run `kdeconnect-cli -l`, then `kdeconnect-cli --pair -d <id>`, and accept on the phone. The buttons appear under **Run command** a few seconds after pairing.
+4. **Kodi add-ons (optional):** in Kodi, Add-ons > Install from repository > Video add-ons > **Internet Archive** and **YouTube**. Restart the machine and their tiles appear.
+5. Sign in to each streaming service once.
+
+The setup logs in without a password at start-up and turns off sleep and screen locking, so use it on a machine that only does TV.
+
+**Tested on:** Linux Mint 22.3 Xfce, Dell Latitude E7470. Xubuntu and Debian Xfce should work but are untested. Other desktops and non-apt distros are refused.
+
+## Using it
+
+| To | Do this |
+|---|---|
+| Go back to Kodi | **F12**, or **Back to Kodi** on the phone |
+| Pause, volume, open a service | Phone: KDE Connect > Run command (there is a home-screen widget too) |
+| Move the pointer, scroll, type | Phone: KDE Connect > Remote input (two fingers to scroll) |
+
+## Change the services
+
+Edit `~/tv-services.txt` on the machine, one `Name | web address` (or Kodi add-on id) per line, with `#` in front to hide one. Restart the machine to update both the Kodi tiles and the phone buttons. `config/services.txt` is the starting list for new machines; an existing list is never overwritten.
+
+## Update a machine
+
+```bash
+cd ~/kodi-tv && git pull && sudo ./setup.sh
+```
+
+Add the machine's name after `setup.sh` if it isn't `kodi`.
+
+## What's in here
+
+| Path | What it does |
+|---|---|
+| `setup.sh` | Installs everything; safe to re-run |
+| `bin/tv-session` | Runs at login: picks TV picture and sound, starts Kodi, follows HDMI plugging |
+| `bin/tv-menu` | Builds the Kodi tiles from the services list |
+| `bin/tv-launch.py`, `bin/tv-open` | Open a service in full-screen Firefox |
+| `bin/tv-home` | Close Firefox, back to Kodi |
+| `bin/tv-phone`, `bin/tv-remote` | Build the phone buttons, and do what they say |
+| `bin/kodi-do` | Send a command to the running Kodi |
+| `config/policies.json` | Firefox: uBlock Origin, DRM, autoplay |
+
+**Not backed up here, on purpose:** streaming sign-ins, phone pairing keys and Wi-Fi passwords. Those are set up again on each machine.
+
+The tag `working-2026-12-23` is the exact version confirmed working on the first laptop.

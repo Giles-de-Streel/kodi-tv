@@ -1,5 +1,0 @@
-#!/bin/bash
-# Close Firefox and return to Kodi (F12).
-pkill -u "$(id -u)" -f '^/usr/lib/firefox/firefox' || true
-for _ in $(seq 20); do pgrep -u "$(id -u)" -f '^/usr/lib/firefox/firefox' >/dev/null || break; sleep 0.25; done
-xdotool search --class kodi windowactivate >/dev/null 2>&1 || true

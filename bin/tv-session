@@ -34,7 +34,8 @@ set_audio() {
     if [[ $want == *hdmi* ]]; then sleep 1; pactl set-sink-mute @DEFAULT_SINK@ 0; pactl set-sink-volume @DEFAULT_SINK@ 100%; fi
   fi
 }
-audio=""; last=$(hdmi_state); set_display; sleep 2; set_audio
+phones() { ls -d "$HOME"/.config/kdeconnect/*/ 2>/dev/null; }
+audio=""; known=""; last=$(hdmi_state); set_display; sleep 2; set_audio
 "$HOME/.local/bin/tv-menu"
 kodi -fs 9>&- &
 # First run only: hide the empty media-library sections, leaving Favourites.
@@ -49,4 +50,6 @@ while sleep 5 9>&-; do
   now=$(hdmi_state)
   if [ "$now" != "$last" ]; then last=$now; sleep 1; set_display; fi
   set_audio
+  # New phone paired (or first pass after login): give it the remote buttons.
+  p=$(phones); if [ "$p" != "$known" ]; then known=$p; "$HOME/.local/bin/tv-phone" 9>&-; fi
 done
