@@ -14,19 +14,19 @@ button{background:var(--key);min-height:56px;padding:8px;touch-action:manipulati
 button:active,button.on{background:var(--press)}
 button:focus-visible,input:focus-visible{outline:3px solid #7cc4d4;outline-offset:2px}
 svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
-main{height:100dvh;max-width:560px;margin:auto;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
-.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
-#home{background:var(--accent)}
-#tabs button{min-height:46px;background:none;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}
-#tabs button[aria-selected=true]{color:var(--text);border-color:#7cc4d4}
-.view{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
-#watch{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(72px,auto);align-content:start;overflow-y:auto;touch-action:pan-y}
-#pad{flex:1;min-height:120px;background:var(--panel);border:1px solid var(--line);border-radius:18px;touch-action:none;display:grid;place-items:center;text-align:center;color:var(--soft);padding:16px;font-size:15px}
-#type input{flex:3;min-height:52px;background:var(--panel);border:1px solid var(--line);padding:0 14px;user-select:text;-webkit-user-select:text}
-#type button{min-height:52px}
-#dpad{flex:1;min-height:0;display:grid;grid-template:repeat(3,minmax(56px,120px))/repeat(3,minmax(56px,120px));gap:10px;place-content:center}
-#dpad button{width:100%;height:100%}#dpad .ok{background:var(--accent);font-size:22px}
-#note{min-height:1.3em;text-align:center;color:#ffc98a;font-size:15px}
+main{height:100dvh;max-width:560px;margin:auto;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#pad{flex:1;min-height:130px;background:var(--panel);border:1px solid var(--line);border-radius:18px;touch-action:none;display:grid;place-items:center;text-align:center;color:var(--soft);padding:16px;font-size:15px;position:relative}
+#watch{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:44px;gap:6px;max-height:144px;overflow-y:auto;flex:none}
+#watch button{min-height:0;padding:2px;font-size:14px;line-height:1.1;border-radius:10px}
+#keys{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:56px;gap:8px;flex:none}
+#keys button{padding:4px;font-size:15px}#keys .wide{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:8px}#keys .wide svg{margin:0}
+#keys .main{background:var(--accent)}#keys .arrow{background:var(--press)}#keys .arrow:active{background:#566472}
+#say{position:fixed;z-index:2;inset:0 0 auto;background:var(--bg);border-bottom:1px solid var(--line);padding:12px}
+#say form{max-width:536px;margin:auto;display:grid;grid-template-columns:1fr 60px 76px;gap:8px}
+#say p{grid-column:1/-1;margin:0;color:var(--soft);font-size:15px}#say p b{color:var(--text)}
+#say input{min-height:56px;min-width:0;background:var(--panel);border:1px solid var(--line);padding:0 14px;user-select:text;-webkit-user-select:text}
+#say .go{background:var(--accent)}#say .close{grid-column:1/-1;min-height:44px}
+#note{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;color:#ffc98a;font-size:15px}
 #pair{margin:auto;width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;text-align:center}
 #pair h1{margin:0;font-size:26px}#pair p{margin:0;color:var(--soft)}
 #pair input{min-height:64px;background:var(--panel);border:1px solid var(--line);text-align:center;font-size:30px;letter-spacing:.25em;width:100%}
@@ -38,32 +38,31 @@ main{height:100dvh;max-width:560px;margin:auto;padding:12px;padding-bottom:max(1
  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Code from the TV">
  <button class="go">Pair</button><p id="pairnote" role="status"></p></form></main>
 <main id="remote" hidden>
- <div class="row"><button id="home" data-do="home">Back to Kodi</button><button data-key="back">Go back</button></div>
- <div class="row" id="tabs" role="tablist">
-  <button role="tab" data-tab="watch">Watch</button><button role="tab" data-tab="touch">Touchpad</button><button role="tab" data-tab="arrows">Arrows</button></div>
- <section class="view" id="watch"></section>
- <section class="view" id="touch">
-  <div id="pad">Slide to move, tap to click.<br>Two fingers to scroll any direction.</div>
-  <form class="row" id="type"><input id="text" placeholder="Type on the TV" autocomplete="off" autocapitalize="off" enterkeyhint="send" aria-label="Text to type on the TV">
-   <button type="button" data-key="backspace" data-repeat aria-label="Delete a letter"><svg viewBox="0 0 24 24"><path d="M9 5h12v14H9l-7-7zM12 9l5 6M17 9l-5 6"/></svg></button>
-   <button>Enter</button></form>
- </section>
- <section class="view" id="arrows"><div id="dpad">
-  <i></i><button data-key="up" data-repeat aria-label="Up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><i></i>
-  <button data-key="left" data-repeat aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ok" data-key="ok">OK</button><button data-key="right" data-repeat aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-  <i></i><button data-key="down" data-repeat aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button><i></i></div>
-  <div class="row kodi"><button data-key="stop">Stop video</button><button data-key="menu">Options</button></div>
- </section>
- <div id="note" role="status"></div>
- <div class="row">
-  <button data-do="down" data-repeat aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h5"/></svg></button>
+ <div id="pad"><span>Slide to move, tap to click.<br>Two fingers to scroll any direction.</span><div id="note" role="status"></div></div>
+ <section id="watch" aria-label="Services"></section>
+ <section id="keys" aria-label="Remote buttons">
+  <button class="main" data-do="home" aria-label="Back to Kodi"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg></button>
+  <button data-key="back">Back</button>
+  <button class="arrow" data-key="up" data-repeat aria-label="Up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+  <button class="web" data-key="fullscreen" aria-label="Full screen video"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button class="kodi" data-key="stop" aria-label="Stop video"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+  <button data-do="up" data-repeat aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h5M19.5 9.5v5"/></svg></button>
   <button data-do="pause" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM16 5v14M21 5v14"/></svg></button>
-  <button data-key="fullscreen" class="web" aria-label="Full screen video"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-  <button data-do="up" data-repeat aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h5M19.5 9.5v5"/></svg></button></div>
+  <button class="arrow" data-key="left" data-repeat aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="main" data-key="ok">OK</button>
+  <button class="arrow" data-key="right" data-repeat aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-do="down" data-repeat aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h5"/></svg></button>
+  <button class="wide" id="speak"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Speak</button>
+  <button class="arrow" data-key="down" data-repeat aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  <button class="wide" id="typing"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM7 10h.01M12 10h.01M17 10h.01M8 14h8"/></svg>Type</button>
+ </section>
+ <section id="say" hidden><form><p id="hint"></p>
+  <input id="text" autocomplete="off" autocapitalize="off" enterkeyhint="send" aria-label="Text for the TV">
+  <button type="button" data-key="backspace" data-repeat aria-label="Delete a letter on the TV"><svg viewBox="0 0 24 24"><path d="M9 5h12v14H9l-7-7zM12 9l5 6M17 9l-5 6"/></svg></button>
+  <button class="go">Send</button><button type="button" class="close">Close</button></form></section>
 </main>
 <script>
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
-let token=localStorage.getItem("tv-token")||"",noteTimer,shown="";
+let token=localStorage.getItem("tv-token")||"",noteTimer,shown="",names=[];
 async function post(path,body={}){
   const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Token":token},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
@@ -75,15 +74,14 @@ function note(t,ms=2500){$("#note").textContent=t;clearTimeout(noteTimer);if(ms)
 const problem=e=>note(e instanceof TypeError?"Can't reach the TV. Is it on, and is this phone on the same Wi-Fi?":e.message,5000);
 async function send(body){try{const j=await post("/api/do",body);if("volume"in j&&j.volume!=null)note("Volume "+j.volume+"%")}catch(e){problem(e)}}
 function pairing(on){$("#pairing").hidden=!on;$("#remote").hidden=on}
-function tab(name){for(const b of $$("[data-tab]"))b.setAttribute("aria-selected",b.dataset.tab===name);
-  for(const v of $$(".view"))v.hidden=v.id!==name;localStorage.setItem("tv-tab",name)}
+function open(name){send({do:"open",name});note("Opening "+name+"…",4000);setTimeout(refresh,3000)}
 async function refresh(){
   if(document.hidden)return;
   try{const s=await post("/api/state");pairing(false);
     for(const e of $$(".web"))e.hidden=!s.firefox;for(const e of $$(".kodi"))e.hidden=s.firefox;
-    const key=JSON.stringify(s.services);
+    names=s.services.map(v=>v.name);const key=JSON.stringify(names);
     if(key!==shown){shown=key;$("#watch").replaceChildren(...s.services.map(v=>{const b=document.createElement("button");b.textContent=v.name;
-      b.onclick=()=>{send({do:"open",name:v.name});note("Opening "+v.name+"…",4000);tab(v.addon?"arrows":"touch");setTimeout(refresh,3000)};return b}))}
+      b.onclick=()=>open(v.name);return b}))}
   }catch(e){if($("#pairing").hidden){$("#remote").hidden=false;problem(e)}}
 }
 // Buttons: act on press; volume, arrows and delete repeat while held.
@@ -94,10 +92,9 @@ for(const b of $$("[data-do],[data-key]")){
     b.addEventListener("pointerdown",()=>{go();stop();t=setTimeout(()=>{t=setInterval(go,160)},450)});
     for(const e of["pointerup","pointercancel","pointerleave"])b.addEventListener(e,stop);
     b.addEventListener("click",e=>{if(e.detail===0)go()});
-  }else b.addEventListener("click",()=>{go();if(b.id==="home"){tab("watch");setTimeout(refresh,2500)}});
+  }else b.addEventListener("click",()=>{go();if(b.dataset.do==="home")setTimeout(refresh,2500)});
   b.addEventListener("contextmenu",e=>e.preventDefault());
 }
-for(const b of $$("[data-tab]"))b.onclick=()=>tab(b.dataset.tab);
 // Touchpad: movements are added up and sent one request at a time, so it never lags behind.
 const pad=$("#pad"),fingers=new Map();let mx=0,my=0,sx=0,sy=0,busy=false,start=0,travel=0,most=0;
 async function flush(){
@@ -121,13 +118,38 @@ pad.addEventListener("pointermove",e=>{const p=fingers.get(e.pointerId);if(!p)re
 for(const n of["pointerup","pointercancel"])pad.addEventListener(n,e=>{
   if(!fingers.delete(e.pointerId)||fingers.size)return;
   if(n==="pointerup"&&most===1&&travel<=6&&e.timeStamp-start<350)send({do:"click"})});
-$("#type").onsubmit=async e=>{e.preventDefault();const t=$("#text").value;$("#text").value="";
-  try{if(t)await post("/api/do",{do:"type",text:t});await post("/api/do",{do:"key",key:"ok"})}catch(x){problem(x)}};
+// Speak and Type share one panel. Speak uses the keyboard's own microphone, sends by itself
+// after a pause, and runs commands; Type sends exactly what was typed.
+let voice=false,quiet;
+function panel(v){voice=v;$("#text").value="";$("#say").hidden=false;
+  $("#hint").innerHTML=v?"Tap the <b>microphone on your keyboard</b> and talk. Try “open YouTube”, “pause”, “scroll down”, or words to search for.":"Click a search box on the TV first, then type here.";
+  $("#text").focus()}
+function closePanel(){clearTimeout(quiet);$("#text").blur();$("#say").hidden=true}
+const plain=t=>t.toLowerCase().replace(/\bplus\b/g,"+").replace(/[^a-z0-9+]/g,"");
+function command(t){
+  const c=t.toLowerCase().replace(/[.,!?]/g,"").trim(),is=(...w)=>w.includes(c);
+  const want=plain(c.replace(/^(please )?(open|watch|start|launch|put on|go to|play) /,""));
+  const name=names.find(n=>plain(n)===want);
+  if(name){open(name);return true}
+  const does=is("pause","play","resume","stop","unpause")?{do:"pause"}:
+    is("volume up","turn it up","louder")?{do:"up"}:is("volume down","turn it down","quieter")?{do:"down"}:
+    is("home","go home","kodi","back to kodi","close")?{do:"home"}:is("back","go back")?{do:"key",key:"back"}:
+    is("full screen","fullscreen")?{do:"key",key:"fullscreen"}:is("ok","okay","enter","select")?{do:"key",key:"ok"}:
+    is("scroll down","page down")?{do:"scroll",x:0,y:5}:is("scroll up","page up")?{do:"scroll",x:0,y:-5}:
+    is("scroll right")?{do:"scroll",x:5,y:0}:is("scroll left")?{do:"scroll",x:-5,y:0}:
+    is("up","down","left","right")?{do:"key",key:c}:null;
+  if(does){send(does);note(t);if(does.do==="home")setTimeout(refresh,2500)}
+  return!!does}
+async function submit(){const t=$("#text").value.trim(),v=voice;closePanel();
+  if(v&&(!t||command(t)))return;
+  try{if(t)await post("/api/do",{do:"type",text:t});await post("/api/do",{do:"key",key:"ok"});if(t)note("Typed: "+t)}catch(x){problem(x)}}
+$("#speak").onclick=()=>panel(true);$("#typing").onclick=()=>panel(false);$("#say .close").onclick=closePanel;
+$("#text").oninput=()=>{clearTimeout(quiet);if(voice&&$("#text").value.trim())quiet=setTimeout(submit,1800)};
+$("#say form").onsubmit=e=>{e.preventDefault();submit()};
 $("#getcode").onclick=async()=>{try{await post("/api/code");$("#pairnote").textContent="Look at the TV.";$("#code").focus()}catch(e){$("#pairnote").textContent=e.message}};
 $("#pair").onsubmit=async e=>{e.preventDefault();
-  try{token=(await post("/api/pair",{code:$("#code").value})).token;localStorage.setItem("tv-token",token);$("#code").value="";$("#pairnote").textContent="";pairing(false);tab("watch");refresh()}
+  try{token=(await post("/api/pair",{code:$("#code").value})).token;localStorage.setItem("tv-token",token);$("#code").value="";$("#pairnote").textContent="";pairing(false);refresh()}
   catch(x){$("#pairnote").textContent=x.message}};
-tab(localStorage.getItem("tv-tab")||"watch");
 $("#remote").hidden=false;refresh();
 setInterval(refresh,5000);document.addEventListener("visibilitychange",refresh);
 </script></body></html>

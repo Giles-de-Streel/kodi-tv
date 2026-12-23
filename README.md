@@ -25,13 +25,15 @@ The setup logs in without a password at start-up and turns off sleep and screen 
 
 ## Using it
 
-| Remote tab | What it's for |
-|---|---|
-| **Watch** | Open a service with one tap |
-| **Touchpad** | Slide to move the pointer, tap to click, two fingers to scroll in any direction, and a box to type searches |
-| **Arrows** | Arrows and OK, for the Kodi menus |
+Everything on the phone remote is on one screen:
 
-**Back to Kodi**, **Go back**, volume and play/pause are on every tab. On the machine's own keyboard, **F12** goes back to Kodi.
+- **Touchpad** (top half): slide to move the pointer, tap to click, two fingers to scroll in any direction.
+- **Services:** one tap opens one.
+- **Buttons:** back to Kodi, back, arrows and OK, play/pause, full screen (or stop, in Kodi), volume.
+- **Speak:** tap the microphone on the phone's keyboard and talk. It understands "open" plus a service name, "pause", "volume up", "go back", "scroll down", "full screen" and "home". Anything else is typed on the TV, followed by Enter. The phone's keyboard does the speech recognition, so its privacy settings apply.
+- **Type:** the same, with the keyboard.
+
+On the machine's own keyboard, **F12** goes back to Kodi.
 
 Anyone on the same network can use the remote, guests included. To make each new phone enter a one-time code from the TV first, run `~/.local/bin/tv-web --require-code on` on the machine (`off` to undo, `--forget` to unpair every phone). It uses plain HTTP, so don't type passwords through it on a Wi-Fi network you don't trust.
 
