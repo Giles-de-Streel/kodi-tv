@@ -1,0 +1,14 @@
+# TV menu. One per line:  Name | web address   (or a Kodi add-on id)
+# Put # in front of a line to hide a service. Restart Kodi to apply changes.
+YouTube | https://www.youtube.com/
+Netflix | https://www.netflix.com/browse
+Prime Video | https://www.primevideo.com/
+Disney+ | https://www.disneyplus.com/
+Hulu | https://www.hulu.com/
+HBO Max | https://www.hbomax.com/
+Peacock | https://www.peacocktv.com/
+Paramount+ | https://www.paramountplus.com/
+Apple TV | https://tv.apple.com/
+PBS | https://www.pbs.org/
+Internet Archive | plugin.video.archive.org
+YouTube Kodi | plugin.video.youtube

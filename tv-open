@@ -1,0 +1,6 @@
+#!/bin/bash
+# Open a streaming site in full-screen Firefox, then return to Kodi when it closes.
+export DISPLAY="${DISPLAY:-:0}"
+"$HOME/.local/bin/tv-home"
+firefox --kiosk "$1"
+xdotool search --class kodi windowactivate >/dev/null 2>&1 || true

@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Put remote buttons and the services in ~/tv-services.txt on every paired KDE Connect phone."""
+import glob, json, os, re, shutil, subprocess
+home = os.path.expanduser("~")
+b = home + "/.local/bin/"
+# The phone sorts by name, so numbers keep the order.
+items = [("Back to Kodi", b + "tv-home"), ("Pause / Play", b + "tv-remote pause"),
+         ("Volume up", b + "tv-remote up"), ("Volume down", b + "tv-remote down")]
+for line in open(home + "/tv-services.txt", encoding="utf-8-sig"):
+    line = line.strip()
+    if not line or line.startswith("#") or "|" not in line:
+        continue
+    name, url = (p.strip() for p in line.split("|", 1))
+    if re.fullmatch(r"plugin\.[A-Za-z0-9._-]+", url):
+        items.append((name, f"{b}tv-remote addon {url}"))
+    elif re.fullmatch(r"https?://[A-Za-z0-9./_~%?=&+:#-]+", url):
+        items.append((name, f"{b}tv-open '{url}'"))
+cmds = {("backtokodi" if n == 1 else f"tv{n:02d}"): {"name": f"{n:02d} {name}", "command": c}
+        for n, (name, c) in enumerate(items, 1)}
+for d in glob.glob(home + "/.config/kdeconnect/*/"):
+    dev = os.path.basename(d.rstrip("/"))
+    if not re.fullmatch(r"[0-9A-Za-z_-]{16,}", dev):
+        continue
+    path = d + "kdeconnect_runcommand/config"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    old = {}
+    if os.path.exists(path):
+        shutil.copy(path, path + ".bak")
+        m = re.search(r'commands="@ByteArray\((.*)\)"', open(path).read())
+        if m:
+            old = json.loads(re.sub(r"\\(.)", r"\1", m.group(1)))
+    keep = {k: v for k, v in old.items() if k != "backtokodi" and not re.fullmatch(r"tv\d\d", k)}
+    data = json.dumps({**cmds, **keep}).replace("\\", "\\\\").replace('"', '\\"')
+    open(path, "w").write(f'[General]\ncommands="@ByteArray({data})"\n')
+    subprocess.run(["dbus-send", "--session", "--type=signal", f"/kdeconnect/{dev}/kdeconnect_runcommand",
+                    "org.kde.kdeconnect.config.configChanged"], check=False)
+    print(len(cmds), "buttons,", len(keep), "others kept, for", dev)

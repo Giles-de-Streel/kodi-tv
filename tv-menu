@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Put the services in ~/tv-services.txt into Kodi's Favourites, keeping any others."""
+import os, re, xml.etree.ElementTree as ET
+home = os.path.expanduser("~")
+path = os.path.join(home, ".kodi/userdata/favourites.xml")
+tiles = os.path.join(home, ".local/share/tv-tiles")
+COLOURS = {"youtube": "#c4141b", "netflix": "#1a1a1a", "primevideo": "#0f6fc6", "disney": "#10246b",
+           "hulu": "#0f8f58", "hbomax": "#3d1f8f", "peacock": "#8a6500", "paramount": "#0050d0", "appletv": "#4a4a4d",
+           "pbs": "#2638c4", "internetarchive": "#5a4632", "youtubekodi": "#8c1016"}
+SPARE = ["#7a2e5d", "#2e6b7a", "#7a4a2e", "#46702c"]
+
+def tile(name, n):
+    """Draw a coloured tile with the service name; fall back to a stock icon."""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        key = re.sub(r"[^a-z0-9]", "", name.lower())
+        os.makedirs(tiles, exist_ok=True)
+        out = os.path.join(tiles, (key or f"service{n}") + ".png")
+        img = Image.new("RGB", (512, 512), COLOURS.get(key, SPARE[n % len(SPARE)]))
+        d = ImageDraw.Draw(img)
+        text, size = name.replace(" ", "\n"), 130
+        while size > 20:
+            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size)
+            x0, y0, x1, y1 = d.multiline_textbbox((0, 0), text, font=font, align="center")
+            if x1 - x0 <= 440:
+                break
+            size -= 4
+        d.multiline_text((256 - (x0 + x1) / 2, 256 - (y0 + y1) / 2), text, font=font, fill="#e50914" if key == "netflix" else "white", align="center")
+        img.save(out)
+        return out
+    except Exception as e:
+        print("no tile for", name, e)
+        return "DefaultAddonVideo.png"
+
+root = ET.Element("favourites")
+ours = set()
+for n, line in enumerate(open(os.path.join(home, "tv-services.txt"), encoding="utf-8-sig")):
+    line = line.strip()
+    if not line or line.startswith("#") or "|" not in line:
+        continue
+    name, url = (p.strip() for p in line.split("|", 1))
+    if re.fullmatch(r"plugin\.[A-Za-z0-9._-]+", url):   # a Kodi add-on instead of a web address
+        if os.path.isdir(os.path.join(home, ".kodi/addons", url)):
+            f = ET.SubElement(root, "favourite", name=name, thumb=tile(name, n))
+            f.text = f'ActivateWindow(Videos,"plugin://{url}/",return)'
+            ours.add(f.text)
+        else:
+            print("add-on not installed yet:", name)
+        continue
+    if not url.startswith(("https://", "http://")) or any(c in url for c in "\"' ,()"):
+        print("skipped, bad address:", name)
+        continue
+    f = ET.SubElement(root, "favourite", name=name, thumb=tile(name, n))
+    f.text = f'RunScript("{home}/.local/bin/tv-launch.py","{url}")'
+if os.path.exists(path):
+    try:
+        for f in ET.parse(path).getroot():
+            if not re.search(r"/tv-(open|launch)", f.text or "") and f.text not in ours:
+                root.append(f)
+    except ET.ParseError:
+        os.replace(path, path + ".broken")
+os.makedirs(os.path.dirname(path), exist_ok=True)
+ET.indent(root)
+ET.ElementTree(root).write(path + ".new", encoding="utf-8", xml_declaration=True)
+os.replace(path + ".new", path)
+print(len(root), "favourites written")

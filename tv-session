@@ -1,0 +1,52 @@
+#!/bin/bash
+# Runs at login: use the TV when connected, keep the screen on, start Kodi.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/tv-session.lock"; flock -n 9 || exit 0
+exec >"$HOME/.cache/tv-session.log" 2>&1
+xset s off -dpms s noblank
+xfconf-query -c displays -p /Notify -n -t int -s 0
+for k in F12 XF86HomePage; do
+  xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -n -t string -s "$HOME/.local/bin/tv-home"
+done
+
+hdmi_state() { cat /sys/class/drm/card*-HDMI-A-*/status | tr '\n' ' '; }
+set_display() {
+  local q tv panel
+  q=$(xrandr --query)
+  tv=$(awk '/^HDMI.* connected/{print $1; exit}' <<<"$q")
+  panel=$(awk '/^eDP.* connected/{print $1; exit}' <<<"$q")
+  if [ -n "$tv" ]; then
+    echo "$(date) TV on $tv"
+    xrandr --output "$tv" --mode 1920x1080 --rate 60 --primary || xrandr --output "$tv" --auto --primary
+    [ -n "$panel" ] && xrandr --output "$panel" --off
+  elif [ -n "$panel" ]; then
+    echo "$(date) no TV, using laptop screen"
+    xrandr --output "$panel" --auto --primary
+  fi
+}
+set_audio() {
+  local cards card want
+  cards=$(pactl list cards)
+  card=$(awk '/Name: alsa_card.pci/{print $2; exit}' <<<"$cards")
+  want=$(grep -oP '^\s*\Koutput:hdmi-stereo[^:+]*(?=: .*available: yes)' <<<"$cards" | head -1)
+  want=${want:-output:analog-stereo}
+  if [ -n "$card" ] && [ "$want" != "$audio" ] && pactl set-card-profile "$card" "$want"; then
+    echo "$(date) sound: $want"; audio=$want
+    if [[ $want == *hdmi* ]]; then sleep 1; pactl set-sink-mute @DEFAULT_SINK@ 0; pactl set-sink-volume @DEFAULT_SINK@ 100%; fi
+  fi
+}
+audio=""; last=$(hdmi_state); set_display; sleep 2; set_audio
+"$HOME/.local/bin/tv-menu"
+kodi -fs 9>&- &
+# First run only: hide the empty media-library sections, leaving Favourites.
+if [ ! -e "$HOME/.kodi/.tv-menu-done" ]; then
+  sleep 15; hide=()
+  for i in $(grep -rhoE "HomeMenuNo[A-Za-z]+" /usr/share/kodi/addons/skin.estuary/xml | sort -u); do
+    [ "$i" = HomeMenuNoFavButton ] || hide+=("Skin.SetBool($i)")
+  done
+  "$HOME/.local/bin/kodi-do" "${hide[@]}" && touch "$HOME/.kodi/.tv-menu-done"
+fi
+while sleep 5 9>&-; do
+  now=$(hdmi_state)
+  if [ "$now" != "$last" ]; then last=$now; sleep 1; set_display; fi
+  set_audio
+done

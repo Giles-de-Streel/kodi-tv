@@ -1,0 +1,19 @@
+#!/bin/bash
+# Phone remote buttons: tv-remote pause | up | down | addon <id>
+export DISPLAY="${DISPLAY:-:0}"
+B="$HOME/.local/bin"
+case "$1" in
+  pause)
+    if pgrep -u "$(id -u)" -f '^/usr/lib/firefox/firefox' >/dev/null; then
+      p=$(dbus-send --session --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.ListNames | grep -o 'org\.mpris\.MediaPlayer2\.firefox[^"]*' | head -1)
+      if [ -n "$p" ]; then dbus-send --session --dest="$p" /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause
+      else xdotool key space; fi
+    else "$B/kodi-do" 'PlayerControl(Play)'; fi ;;
+  up)
+    v=$(pactl get-sink-volume @DEFAULT_SINK@ | grep -o '[0-9]*%' | head -1); v=$(( ${v%\%} + 10 ))
+    pactl set-sink-mute @DEFAULT_SINK@ 0
+    pactl set-sink-volume @DEFAULT_SINK@ $(( v > 100 ? 100 : v ))% ;;
+  down) pactl set-sink-volume @DEFAULT_SINK@ -10% ;;
+  addon) "$B/tv-home"; "$B/kodi-do" "ActivateWindow(Videos,\"plugin://$2/\",return)" ;;
+  *) echo "usage: tv-remote pause|up|down|addon <id>"; exit 1 ;;
+esac
