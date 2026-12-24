@@ -6,7 +6,9 @@ path = os.path.join(home, ".kodi/userdata/favourites.xml")
 tiles = os.path.join(home, ".local/share/tv-tiles")
 COLOURS = {"youtube": "#c4141b", "netflix": "#1a1a1a", "primevideo": "#0f6fc6", "disney": "#10246b",
            "hulu": "#0f8f58", "hbomax": "#3d1f8f", "peacock": "#8a6500", "paramount": "#0050d0", "appletv": "#4a4a4d",
-           "pbs": "#2638c4", "internetarchive": "#5a4632", "youtubekodi": "#8c1016"}
+           "pbs": "#2638c4", "internetarchive": "#5a4632", "youtubekodi": "#8c1016",
+           "tubi": "#5b1fa6", "plutotv": "#1b1b3a", "rokuchannel": "#662d91", "plex": "#7a5200", "xumoplay": "#0a6e78",
+           "thecw": "#0b6b2e", "kanopy": "#b0431e", "hoopla": "#14549c"}
 SPARE = ["#7a2e5d", "#2e6b7a", "#7a4a2e", "#46702c"]
 
 def tile(name, n):

@@ -10,5 +10,20 @@ Peacock | https://www.peacocktv.com/
 Paramount+ | https://www.paramountplus.com/
 Apple TV | https://tv.apple.com/
 PBS | https://www.pbs.org/
+Tubi | https://tubitv.com/
+Pluto TV | https://pluto.tv/
+Roku Channel | https://therokuchannel.roku.com/
+Plex | https://watch.plex.tv/
+Xumo Play | https://play.xumo.com/
+The CW | https://www.cwtv.com/
+Kanopy | https://www.kanopy.com/
+Hoopla | https://www.hoopladigital.com/
+# More free ones: take the # off to show them
+# Sling Free | https://watch.sling.com/
+# Samsung TV+ | https://www.samsungtvplus.com/
+# Fandango Free | https://athome.fandango.com/content/browse/free
+# Shout TV | https://www.shout-tv.com/
+# PBS Kids | https://pbskids.org/videos
+# NASA+ | https://plus.nasa.gov/
 Internet Archive | plugin.video.archive.org
 YouTube Kodi | plugin.video.youtube

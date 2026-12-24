@@ -45,7 +45,9 @@ button svg{filter:drop-shadow(0 1px 1px #000a)}
 button:active{transform:translateY(3px);
  background:linear-gradient(180deg,var(--lo),var(--mid));
  box-shadow:inset 0 2px 5px #000a,inset 0 -1px 0 #ffffff26,0 0 0 var(--edge)}
-#watch{gap:8px 6px;max-height:154px;padding-bottom:6px}#keys{gap:9px 8px;padding-bottom:4px}#bar{gap:8px;padding-bottom:4px}
+#watch{grid-template-columns:repeat(5,1fr);grid-auto-rows:40px;gap:8px 5px;max-height:190px;padding-bottom:6px}
+#watch button{font-size:13px;letter-spacing:-.2px;padding:1px}
+@media(max-width:379px){#watch{grid-template-columns:repeat(4,1fr);max-height:240px}}#keys{gap:9px 8px;padding-bottom:4px}#bar{gap:8px;padding-bottom:4px}
 #pad,#track{background:linear-gradient(180deg,#171b20,#22282f);box-shadow:inset 0 3px 8px #000b,0 1px 0 #ffffff14}
 </style></head><body>
 <main id="pairing" hidden><form id="pair">
