@@ -15,7 +15,7 @@ Turns a spare Linux laptop or mini-PC into a TV box. Kodi is the menu, each stre
    ```
 
    The machine is named `kodi`. For a second one, give it its own name: `sudo kodi-tv/setup.sh kodi-bedroom`.
-3. **Phone remote:** on a phone on the same Wi-Fi, open `http://kodi.local:8090` (use your machine's name). Then use the browser's **Add to Home screen**. If the name doesn't open, use the machine's IP address.
+3. **Phone remote:** on a phone on the same Wi-Fi, open `http://kodi.local:8090` (use your machine's name). Then use the browser's **Add to Home screen**. If the name doesn't open, use the machine's IP address, with `http://` typed in front.
 4. **Kodi add-ons (optional):** in Kodi, Add-ons > Install from repository > Video add-ons > **Internet Archive** and **YouTube**. Restart the machine and their tiles appear.
 5. Sign in to each streaming service once.
 

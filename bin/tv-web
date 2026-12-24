@@ -201,17 +201,26 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def local(self):
-        if ipaddress.ip_address(self.client_address[0]).is_private and self.own_name():
+        if self.same_network() and self.own_name():
             return True
         self.close_connection = True
         self.reply(403, {"error": "local network only"})
         return False
 
+    def same_network(self):
+        """Private addresses, or a public IPv6 address in the same /64 as the one it reached us on."""
+        def ip(a):
+            a = ipaddress.ip_address(a.split("%")[0])
+            return getattr(a, "ipv4_mapped", None) or a
+        them, us = ip(self.client_address[0]), ip(self.connection.getsockname()[0])
+        return them.is_private or (them.version == us.version == 6 and int(them) >> 64 == int(us) >> 64)
+
     def own_name(self):
         """Only answer to this machine's own names, so an outside website can't pose as the remote."""
         host = self.headers.get("Host", "").rsplit(":", 1)[0].lower()
         try:
-            return ipaddress.ip_address(host).is_private
+            ipaddress.ip_address(host.strip("[]"))   # an address can't be faked by a website's name
+            return True
         except ValueError:
             return host.endswith(".local") or host in ("localhost", socket.gethostname().lower())
 
@@ -273,6 +282,16 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"token": token})
 
 
+class Server(ThreadingHTTPServer):
+    """Answers on IPv4 and IPv6, because the .local name gives phones both."""
+    address_family = socket.AF_INET6
+    daemon_threads = True
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+
 if __name__ == "__main__":
     if "--code" in sys.argv:
         print(new_code())
@@ -284,4 +303,8 @@ if __name__ == "__main__":
         save("phones.json", [])
         print("All phones unpaired")
     else:
-        ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+        try:
+            server = Server(("::", PORT), Handler)
+        except OSError:            # IPv6 turned off on this machine
+            server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+        server.serve_forever()
